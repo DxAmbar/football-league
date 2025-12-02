@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liga de Fútbol 2026</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background-color: #f5f5f5; }
+        h1, h2 { color: #2c3e50; }
+        .container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .section { flex: 1; min-width: 300px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="date"], input[type="number"] { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #2980b9; }
+        
+        /* Lists */
+        ul { list-style-type: none; padding: 0; }
+        li { padding: 10px; border-bottom: 1px solid #eee; }
+        li:last-child { border-bottom: none; }
+        
+        /* Cards */
+        .card { border: 1px solid #eee; padding: 10px; margin-bottom: 10px; border-radius: 4px; background-color: #fafafa; }
+        .card-header { font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .card-body { font-size: 0.9em; color: #555; }
+        
+        /* Match specific */
+        .match-card { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: #fff; border: 1px solid #ddd; margin-bottom: 10px; border-radius: 6px; }
+        .team-name { flex: 1; text-align: center; font-weight: bold; }
+        .score-board { display: flex; align-items: center; gap: 10px; background: #f0f0f0; padding: 5px 15px; border-radius: 20px; }
+        .score-input { width: 40px; text-align: center; padding: 5px; }
+        .vs { color: #888; font-size: 0.8em; }
+        .update-btn { background-color: #27ae60; padding: 5px 10px; font-size: 0.8em; margin-left: 10px; }
+        .update-btn:hover { background-color: #219150; }
+        
+        .loading { color: #7f8c8d; font-style: italic; }
+        .error { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <h1>⚽ Liga Provincial de Santiago 2026</h1>
+    
+    <div class="container">
+        <!-- Section: Equipos -->
+        <div class="section">
+            <h2>Equipos</h2>
+            <div class="form-group">
+                <input type="text" id="searchTeamInput" placeholder="Buscar equipo por nombre...">
+                <button onclick="searchTeams()" style="margin-top: 5px; width: 100%;">Buscar</button>
+            </div>
+            <button onclick="loadAllTeams()" style="background-color: #95a5a6; width: 100%;">Ver Todos</button>
+            <div id="teamsList" style="margin-top: 20px; max-height: 500px; overflow-y: auto;">
+                <p class="loading">Cargando equipos...</p>
+            </div>
+        </div>
+
+        <!-- Section: Partidos -->
+        <div class="section" style="flex: 2;">
+            <h2>Partidos</h2>
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label for="matchDate">Fecha:</label>
+                    <input type="date" id="matchDate" value="2026-03-14">
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button onclick="loadMatches()">Consultar</button>
+                </div>
+            </div>
+            <div id="matchesList">
+                <p style="color: #777;">Selecciona una fecha para ver los partidos.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+
+        // Load teams on startup
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllTeams();
+            loadMatches(); // Load default date matches
+        });
+
+        async function loadAllTeams() {
+            const container = document.getElementById('teamsList');
+            container.innerHTML = '<p class="loading">Cargando...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/equipos`);
+                const teams = await response.json();
+                renderTeams(teams);
+            } catch (error) {
+                container.innerHTML = `<p class="error">Error al cargar equipos: ${error.message}</p>`;
+            }
+        }
+
+        async function searchTeams() {
+            const query = document.getElementById('searchTeamInput').value;
+            if (!query) return loadAllTeams();
+
+            const container = document.getElementById('teamsList');
+            container.innerHTML = '<p class="loading">Buscando...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/equipos/buscar?nombre=${encodeURIComponent(query)}`);
+                const teams = await response.json();
+                renderTeams(teams);
+            } catch (error) {
+                container.innerHTML = `<p class="error">Error en la búsqueda: ${error.message}</p>`;
+            }
+        }
+
+        function renderTeams(teams) {
+            const container = document.getElementById('teamsList');
+            if (teams.length === 0) {
+                container.innerHTML = '<p>No se encontraron equipos.</p>';
+                return;
+            }
+            
+            let html = '<ul>';
+            teams.forEach(team => {
+                html += `
+                    <li>
+                        <div class="card-header">${team.nombre}</div>
+                        <div class="card-body">
+                            📍 ${team.comunaLocal} | 📅 Fundado: ${team.anioFundacion}
+                            <br>
+                            <small>${team.historia.substring(0, 60)}...</small>
+                        </div>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        }
+
+        async function loadMatches() {
+            const date = document.getElementById('matchDate').value;
+            if (!date) return;
+
+            const container = document.getElementById('matchesList');
+            container.innerHTML = '<p class="loading">Cargando partidos...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/partidos?fecha=${date}`);
+                const matches = await response.json();
+                renderMatches(matches);
+            } catch (error) {
+                container.innerHTML = `<p class="error">Error al cargar partidos: ${error.message}</p>`;
+            }
+        }
+
+        function renderMatches(matches) {
+            const container = document.getElementById('matchesList');
+            if (matches.length === 0) {
+                container.innerHTML = '<p>No hay partidos programados para esta fecha.</p>';
+                return;
+            }
+            
+            let html = '';
+            matches.forEach(match => {
+                const homeScore = match.golesLocal !== null ? match.golesLocal : '';
+                const awayScore = match.golesVisita !== null ? match.golesVisita : '';
+                
+                html += `
+                    <div class="match-card">
+                        <div class="team-name">${match.equipoLocal}</div>
+                        <div class="score-board">
+                            <input type="number" class="score-input" id="home-${match.id}" value="${homeScore}" placeholder="-">
+                            <span class="vs">vs</span>
+                            <input type="number" class="score-input" id="away-${match.id}" value="${awayScore}" placeholder="-">
+                        </div>
+                        <div class="team-name">${match.equipoVisita}</div>
+                        <button class="update-btn" onclick="updateScore(${match.id})">Guardar</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        async function updateScore(matchId) {
+            const homeScore = document.getElementById(`home-${matchId}`).value;
+            const awayScore = document.getElementById(`away-${matchId}`).value;
+
+            if (homeScore === '' || awayScore === '') {
+                alert('Por favor ingresa ambos marcadores');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/partidos/${matchId}/marcador`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        golesLocal: parseInt(homeScore),
+                        golesVisita: parseInt(awayScore)
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Marcador actualizado correctamente');
+                    loadMatches(); // Refresh to show updated state
+                } else {
+                    alert('Error al actualizar el marcador');
+                }
+            } catch (error) {
+                alert('Error de conexión: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
